@@ -1,0 +1,58 @@
+async function autoFollowWithScroll() {
+  // --- CONFIGURATION ---
+  const clickLimit = 20;       // Total number of people to follow
+  const minWait = 3;           // Min seconds between clicks
+  const maxWait = 7;           // Max seconds between clicks
+  const containerClass = ".css-g5y9jx.r-sa2ff0"; 
+  const scrollDelay = 2000;    // Wait 2 seconds for new items to load after scrolling
+  // ---------------------
+
+  let totalClicked = 0;
+
+  while (totalClicked < clickLimit) {
+    // 1. Find buttons within the specific container
+    const containers = document.querySelectorAll(containerClass);
+    let buttons = [];
+    
+    containers.forEach(container => {
+      const found = Array.from(container.querySelectorAll('button')).filter(btn => {
+        const text = btn.innerText.trim();
+        const isPressed = btn.getAttribute('aria-pressed') === 'true';
+        return text === 'Follow' && !isPressed;
+      });
+      buttons = buttons.concat(found);
+    });
+
+    // 2. If no buttons are found, scroll down to load more
+    if (buttons.length === 0) {
+      console.log("No buttons found. Scrolling down to find more...");
+      window.scrollBy(0, 800);
+      await new Promise(r => setTimeout(r, scrollDelay));
+      
+      // Safety check: if we've scrolled and still find nothing, we might be at the end
+      continue; 
+    }
+
+    // 3. Click the first available button found
+    const btn = buttons[0];
+    btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    
+    // Small delay to let the scroll finish before clicking
+    await new Promise(r => setTimeout(r, 500));
+    
+    btn.click();
+    totalClicked++;
+    console.log(`Success! Clicked ${totalClicked}/${clickLimit}`);
+
+    // 4. Random wait before the next action
+    if (totalClicked < clickLimit) {
+      const waitTime = Math.floor(Math.random() * (maxWait - minWait + 1) + minWait);
+      console.log(`Waiting ${waitTime} seconds...`);
+      await new Promise(r => setTimeout(r, waitTime * 1000));
+    }
+  }
+
+  console.log("Target reached. Script stopped.");
+}
+
+autoFollowWithScroll();
